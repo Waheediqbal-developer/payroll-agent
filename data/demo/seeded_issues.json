@@ -1,0 +1,100 @@
+[
+  {
+    "kind": "missing_status",
+    "employee": "Bilal Ahmed",
+    "severity": "warn",
+    "detail": "ATL-151016 has no status",
+    "task": "ATL-151016"
+  },
+  {
+    "kind": "duplicate_task",
+    "employee": "Bilal Ahmed",
+    "severity": "error",
+    "detail": "ATL-146828 is entered twice",
+    "task": "ATL-146828"
+  },
+  {
+    "kind": "bad_approval_date",
+    "employee": "Bilal Ahmed",
+    "severity": "warn",
+    "detail": "ATL-146180 approval date has year 0206",
+    "task": "ATL-146180"
+  },
+  {
+    "kind": "bad_approval_date",
+    "employee": "Bilal Ahmed",
+    "severity": "info",
+    "detail": "ATL-143804 approval date has a wrong year (archived, already paid)",
+    "task": "ATL-143804"
+  },
+  {
+    "kind": "id_format",
+    "employee": "Bilal Ahmed",
+    "severity": "info",
+    "detail": "ATX-142244 starts with ATX-, every other task with ATL-",
+    "task": "ATX-142244"
+  },
+  {
+    "kind": "id_format",
+    "employee": "Bilal Ahmed",
+    "severity": "info",
+    "detail": "ATX-142247 starts with ATX-, every other task with ATL-",
+    "task": "ATX-142247"
+  },
+  {
+    "kind": "id_format",
+    "employee": "Bilal Ahmed",
+    "severity": "info",
+    "detail": "ATX-142250 starts with ATX-, every other task with ATL-",
+    "task": "ATX-142250"
+  },
+  {
+    "kind": "unusual_minutes",
+    "employee": "Bilal Ahmed",
+    "severity": "warn",
+    "detail": "ATL-144995 is 110 min; A1 tasks are usually 80",
+    "task": "ATL-144995"
+  },
+  {
+    "kind": "already_paid",
+    "employee": "Omar Farooq",
+    "severity": "error",
+    "detail": "ATL-176657 was paid in NOV_01_30 and is claimed again",
+    "task": "ATL-176657"
+  },
+  {
+    "kind": "approval_before_task",
+    "employee": "Omar Farooq",
+    "severity": "warn",
+    "detail": "ATL-188318 approved on 8 Dec but dated 10 Dec",
+    "task": "ATL-188318"
+  },
+  {
+    "kind": "unusual_minutes",
+    "employee": "Sana Tariq",
+    "severity": "warn",
+    "detail": "BCN-KOZM4LNC is 185 min; her tasks are usually 30-90",
+    "task": "BCN-KOZM4LNC"
+  },
+  {
+    "kind": "duplicate_payment",
+    "employee": "Zain Ali",
+    "severity": "error",
+    "detail": "OCT_01_31: the same 168 h Atlas row is in Payments twice; gross 1,429.32 USD instead of 757.32",
+    "pay_run": "OCT_01_31"
+  },
+  {
+    "kind": "hours_mismatch",
+    "employee": "Omar Farooq",
+    "severity": "error",
+    "detail": "Client approved 63.33 h on WA-02 for Dec 1-15; the sheet claims more (2 B2 tasks plus the already-paid task)",
+    "account": "wa-02"
+  },
+  {
+    "kind": "hours_mismatch",
+    "employee": "Sana Tariq",
+    "severity": "error",
+    "detail": "Shared account WA-04: client approved 20.74 h for Dec 6-15, Hina + Sana claim 22.92 h",
+    "account": "wa-04"
+  }
+]

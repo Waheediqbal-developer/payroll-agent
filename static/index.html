@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payroll agent · Nimbus AI demo</title>
+<meta name="description" content="An AI agent that checks every hour a team logs against what the client approved, explains each difference, and pays only after the manager approves.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --ink: #0d1520; --muted: #6a7482; --line: #e7eaee; --hover: #f8f9fb;
+    --brand: #0b6b66; --brand-soft: #e3f2f0; --warn: #a3530a; --warn-soft: #fcf0e2; --err: #b4361f;
+    --font: "Geist", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15.5px/1.55 var(--font); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .mark { width: 28px; height: 28px; border-radius: 8px; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+  .brand small { color: var(--muted); font-weight: 400; margin-left: 2px; }
+  header nav { display: flex; gap: 18px; font-size: 14px; color: var(--muted); }
+  header nav a { text-decoration: none; } header nav a:hover { color: var(--ink); }
+
+  .hero { padding: 36px 0 30px; }
+  h1 { font-size: clamp(2rem, 4.6vw, 3.1rem); line-height: 1.04; letter-spacing: -0.035em; font-weight: 650; margin: 0 0 16px; max-width: 17ch; text-wrap: balance; }
+  .lead { font-size: 1.12rem; color: var(--muted); margin: 0; max-width: 54ch; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 2px rgba(13, 21, 32, .04), 0 12px 32px -18px rgba(13, 21, 32, .18); }
+  .run-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 22px 24px 18px; border-bottom: 1px solid var(--line); }
+  .run-head h2 { font-size: 1.05rem; font-weight: 600; margin: 0; }
+  .run-head .sub { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  .total { text-align: right; } .total b { display: block; font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; }
+  .total span { color: var(--muted); font-size: 13px; }
+
+  .row { border-bottom: 1px solid var(--line); }
+  .row > button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 36px 1fr auto auto 120px; align-items: center; gap: 14px; padding: 14px 24px; cursor: pointer; }
+  .row > button:hover { background: var(--hover); }
+  .row > button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: #eef0f3; color: #3c4655; }
+  .who b { display: block; font-weight: 550; } .who span { color: var(--muted); font-size: 13px; }
+  .hrs, .amt { text-align: right; white-space: nowrap; } .hrs { color: var(--muted); font-size: 14px; } .amt { font-weight: 550; }
+  .chip { justify-self: end; font-size: 12.5px; font-weight: 550; padding: 4px 10px; border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .chip.ready { background: var(--brand-soft); color: var(--brand); }
+  .chip.review { background: var(--warn-soft); color: var(--warn); }
+  .chip.paid { background: #eef0f3; color: var(--muted); }
+  .row.paid .who b { color: var(--muted); }
+  .row.paid > button { cursor: default; } .row.paid > button:hover { background: none; }
+
+  .detail { display: none; padding: 2px 24px 18px 74px; }
+  .row.open .detail { display: block; }
+  .issue { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px dashed var(--line); }
+  .issue:first-child { border-top: 0; }
+  .issue b { font-weight: 550; display: block; } .issue p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; max-width: 52ch; }
+  .issue.done b { color: var(--muted); text-decoration: line-through; text-decoration-color: #c5cbd3; }
+  .issue .acts { display: flex; gap: 6px; align-items: flex-start; flex-shrink: 0; }
+  .link { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 500; }
+  .link:hover { border-color: var(--ink); }
+  .ok-note { color: var(--muted); font-size: 13.5px; padding: 6px 0; }
+  details.notes { font-size: 13.5px; color: var(--muted); padding-top: 10px; border-top: 1px dashed var(--line); }
+  details.notes summary { cursor: pointer; } details.notes p { margin: 6px 0 0; max-width: 60ch; }
+
+  .run-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; flex-wrap: wrap; }
+  .run-foot .hint { color: var(--muted); font-size: 13.5px; }
+  .btn { border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 550; font-size: 14.5px; }
+  .btn.primary { background: var(--ink); color: #fff; } .btn.primary:hover { background: #26303d; }
+  .btn.primary:disabled { background: #c9ced5; cursor: not-allowed; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); } .btn.ghost:hover { border-color: var(--ink); }
+  .btn.go { background: var(--brand); color: #fff; }
+
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding: 44px 0 20px; }
+  .how b { display: block; font-weight: 600; margin-bottom: 4px; } .how p { margin: 0; color: var(--muted); font-size: 14px; }
+  footer { color: var(--muted); font-size: 13px; padding: 28px 0 48px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 24px; }
+  footer button { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--muted); }
+
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 32px)); box-shadow: 0 30px 80px -20px rgba(13, 21, 32, .4); color: var(--ink); }
+  dialog::backdrop { background: rgba(13, 21, 32, .35); backdrop-filter: blur(2px); }
+  .dlg-body { padding: 24px; max-height: 70vh; overflow-y: auto; } .dlg-body h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 600; }
+  .dlg-body .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .pay { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); }
+  .pay span { color: var(--muted); font-size: 13.5px; }
+  details.mail { margin-top: 10px; font-size: 13.5px; } details.mail summary { cursor: pointer; color: var(--muted); }
+  details.mail pre { white-space: pre-wrap; font: inherit; background: var(--bg); border-radius: 10px; padding: 12px; margin: 8px 0; }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--line); background: #fafbfc; border-radius: 0 0 18px 18px; }
+
+  .drawer { position: fixed; top: 0; right: 0; height: 100%; width: min(420px, 100vw); background: var(--card); border-left: 1px solid var(--line); box-shadow: -20px 0 60px -30px rgba(13, 21, 32, .35); transform: translateX(105%); transition: transform .25s ease; display: flex; flex-direction: column; z-index: 20; visibility: hidden; }
+  .drawer.open { transform: none; visibility: visible; }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+  .drawer-head b { font-weight: 600; } .drawer-head button { background: none; border: 0; font-size: 22px; line-height: 1; color: var(--muted); }
+  .log { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 10px 13px; border-radius: 14px; font-size: 14.5px; max-width: 92%; }
+  .msg.user { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--bg); border-bottom-left-radius: 4px; }
+  .msg p { margin: 4px 0; } .msg ul { margin: 4px 0; padding-left: 18px; }
+  .msg .used { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 10px; }
+  .suggest button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13px; }
+  .suggest button:hover { border-color: var(--ink); }
+  form.ask { display: flex; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid var(--line); }
+  form.ask input { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; }
+  .status { padding: 0 20px 8px; font-size: 13px; color: var(--muted); min-height: 20px; } .status.err { color: var(--err); }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 30; }
+  .toast.show { opacity: 1; }
+  .skeleton { padding: 40px 24px; color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .row > button { grid-template-columns: 36px 1fr auto; } .hrs { display: none; } .row .chip { grid-column: 2 / 4; justify-self: start; }
+    .run-head { flex-direction: column; align-items: flex-start; } .total { text-align: left; }
+    .detail { padding-left: 24px; } .issue { flex-direction: column; gap: 8px; } .how { grid-template-columns: 1fr; gap: 16px; } header nav a.hide-sm { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .drawer, .toast { transition: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="mark">N</span>Nimbus AI <small>/ payroll agent</small></div>
+    <nav><a href="https://github.com/Waheediqbal-developer/payroll-agent">Code</a><a class="hide-sm" href="https://waheediqbal-developer.github.io">Built by Waheed Iqbal</a></nav>
+  </header>
+
+  <section class="hero">
+    <h1>Payroll that checks itself before anyone is paid.</h1>
+    <p class="lead">An AI agent compares every hour the team logged with what the client approved, explains each difference, and pays only after you approve.</p>
+  </section>
+
+  <section class="card" aria-labelledby="run-title">
+    <div class="run-head">
+      <div><h2 id="run-title">Pay run</h2><div class="sub" id="run-sub">Loading…</div></div>
+      <div class="total"><b id="total">–</b><span id="total-sub"></span></div>
+    </div>
+    <div id="rows"><div class="skeleton">Checking the team's sheets against the client's reports…</div></div>
+    <div class="run-foot">
+      <span class="hint" id="foot-hint"></span>
+      <div style="display:flex; gap:8px">
+        <button class="btn ghost" id="open-chat">Ask the agent</button>
+        <button class="btn primary" id="prepare" disabled>Prepare payments</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <div><b>Reads the client's reports</b><p>Approved hours arrive by spreadsheet or email in the agent's own inbox.</p></div>
+    <div><b>Checks every task</b><p>Duplicates, re-claimed work, odd lengths and shared accounts, down to the sheet row.</p></div>
+    <div><b>Pays only after approval</b><p>Statements and emails are prepared, and nothing goes out until you click Approve.</p></div>
+  </section>
+
+  <footer><span>Nimbus AI, its team and its data are fictional. Your demo state stays in your browser.</span><button id="reset">Start over</button></footer>
+</div>
+
+<dialog id="approve-dlg" aria-labelledby="dlg-title"></dialog>
+
+<aside class="drawer" id="drawer" aria-label="Chat with the payroll agent">
+  <div class="drawer-head"><b>Payroll agent</b><button id="close-chat" aria-label="Close">×</button></div>
+  <div class="log" id="log" aria-live="polite"><div class="msg bot">Ask me about this pay run. I answer from the sheets and the client's reports, and I can prepare payments for your approval.</div></div>
+  <div class="suggest" id="suggest">
+    <button>What's blocking this pay run?</button><button>Why doesn't Omar match the client?</button><button>Was anyone ever paid twice?</button>
+  </div>
+  <div class="status" id="chat-status"></div>
+  <form class="ask" id="ask"><input id="q" maxlength="600" placeholder="Ask a question" aria-label="Question" autocomplete="off"><button class="btn primary">Send</button></form>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pkr = (n) => "PKR " + Number(n).toLocaleString("en-US");
+const initials = (n) => n.split(" ").map((p) => p[0]).join("").slice(0, 2);
+let ctx = {}, state = null, openRow = null;
+
+const KEY = "nimbus-payroll-v2";   // a new key whenever the demo data changes, so old states are ignored
+function store(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); localStorage.removeItem("payroll-ctx"); } catch { } }
+function load() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } }
+
+async function api(path, body = {}) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ctx, ...body }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Something went wrong (${res.status}).`);
+  if (data.ctx) { ctx = data.ctx; store(ctx); }
+  return data;
+}
+
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 3200); }
+
+const TITLES = {
+  duplicate_task: "Task logged twice", already_paid: "Already paid in an earlier run", unusual_minutes: "Unusually long task",
+  bad_approval_date: "Approval date isn't a valid date", missing_status: "Task without a status", approval_before_task: "Approved before the task date",
+  missing_minutes: "Task without minutes", no_account: "No work account assigned",
+};
+
+function issuesFor(line) {
+  const out = [];
+  const acc = new Set(state.draft.accepted_findings), capped = new Set(state.capped || []);
+  const orig = Object.fromEntries(state.verify.client_comparison.map((r) => [r.id, r]));
+  for (const w of line.client_windows) {
+    const o = orig[w.id] || {};
+    if (w.state === "matches" && o.matches) continue;
+    const shared = w.shared_with.length ? ` (shared with ${w.shared_with.join(", ")})` : "";
+    if (w.state === "matches") { out.push({ title: "Hours now match the client", detail: `${w.window}, after your decisions.`, done: true }); continue; }
+    const asLogged = Math.abs((o.sheet_hours_as_logged ?? w.sheet_hours) - w.sheet_hours) < 0.005;
+    const longTasks = state.verify.findings.filter((f) => f.kind === "unusual_minutes" && f.employee === line.employee && !capped.has(f.id));
+    const longHours = longTasks.reduce((s, f) => s + f.hours_effect, 0);
+    const why = longTasks.length && Math.abs(longHours - w.difference_hours) < 0.06 ? " The unusually long task below accounts for this."
+      : asLogged && (o.likely_explanation || []).length ? ` ${o.likely_explanation[0]}`
+      : !asLogged ? " Held tasks are already left out; the rest is likely work the client hasn't approved." : "";
+    out.push({
+      title: `Hours don't match the client (${w.difference_hours > 0 ? "+" : ""}${w.difference_hours} h)`,
+      detail: `${w.window}, account ${w.account}${shared}: the client approved ${w.client_hours} h, the sheet says ${w.sheet_hours} h.${why}`,
+      done: w.state === "accepted", blocking: w.state === "open",
+      acts: w.state === "accepted" ? [["Undo", w.id, "undo"]] : [["Accept", w.id, "accept"]],
+    });
+  }
+  for (const f of state.verify.findings.filter((f) => f.employee === line.employee && f.severity !== "info")) {
+    const isAcc = acc.has(f.id), isCap = capped.has(f.id), held = ["duplicate_task", "already_paid"].includes(f.kind);
+    let acts = [];
+    if (f.kind === "unusual_minutes") acts = isCap ? [["Undo", f.id, "undo"]] : [["Pay usual length", f.id, "pay_usual_minutes"]];
+    else if (held) acts = isAcc ? [["Hold again", f.id, "undo"]] : [["Pay anyway", f.id, "accept"]];
+    if (!acts.length) { out.push({ note: `${TITLES[f.kind] || f.kind}: ${f.message}` }); continue; }
+    out.push({ title: (TITLES[f.kind] || f.kind) + (held && !isAcc ? ", held back" : ""), detail: f.message, done: isAcc || isCap, acts });
+  }
+  return out;
+}
+
+function render() {
+  const d = state.draft;
+  const paidNames = (ctx.paid || []).flat();
+  const ready = d.lines.filter((l) => l.status === "ready");
+  const m = d.period.match(/(\d+) (\w+) - (\d+) (\w+) (\d{4})/);
+  const MONTH = { Jan: "January", Feb: "February", Mar: "March", Apr: "April", May: "May", Jun: "June", Jul: "July", Aug: "August", Sep: "September", Oct: "October", Nov: "November", Dec: "December" };
+  $("run-title").textContent = m ? (m[2] === m[4] ? `${+m[1]}–${+m[3]} ${MONTH[m[2]]} pay run` : `${+m[1]} ${m[2]} – ${+m[3]} ${m[4]} pay run`) : `${d.period} pay run`;
+  $("run-sub").textContent = `${d.lines.length + paidNames.length} employees · ${state.inbox.reports_for_our_accounts.length} client reports checked`;
+  $("total").textContent = pkr(d.totals.net_pkr);
+  $("total-sub").textContent = d.lines.length ? `${d.totals.hours} h still to pay` : "everyone is paid";
+  const rows = d.lines.map((l) => {
+    const all = issuesFor(l), issues = all.filter((i) => !i.note), notes = all.filter((i) => i.note);
+    const todo = issues.filter((i) => i.blocking).length + (l.status === "ready" ? 0 : issues.filter((i) => !i.done && !i.blocking && i.acts && i.title.startsWith("Unusually")).length);
+    const label = l.status === "ready" ? "Ready" : `${Math.max(todo, 1)} to review`;
+    const open = openRow === l.employee;
+    return `<div class="row ${open ? "open" : ""}" data-emp="${esc(l.employee)}">
+      <button aria-expanded="${open}"><span class="avatar">${initials(l.employee)}</span>
+        <span class="who"><b>${esc(l.employee)}</b><span>${esc(l.project)} · ${l.usd_per_hour} USD/h</span></span>
+        <span class="hrs">${l.hours} h</span><span class="amt">${pkr(l.net_pkr)}</span>
+        <span class="chip ${l.status === "ready" ? "ready" : "review"}">${label}</span></button>
+      <div class="detail">${issues.filter((i) => !i.note).map((i) => `<div class="issue ${i.done ? "done" : ""}"><div><b>${esc(i.title)}</b><p>${esc(i.detail)}</p></div>
+        <div class="acts">${(i.acts || []).map(([t, id, dec]) => `<button class="link" data-id="${esc(id)}" data-d="${dec}">${t}</button>`).join("")}</div></div>`).join("")
+        || `<div class="ok-note">${l.tasks} approved tasks, all matching the client's report.</div>`}
+        ${notes.length ? `<details class="notes"><summary>${notes.length} note${notes.length > 1 ? "s" : ""} for the sheet</summary>${notes.map((n) => `<p>${esc(n.note)}</p>`).join("")}</details>` : ""}</div></div>`;
+  });
+  const paid = paidNames.map((n) => `<div class="row paid"><button tabindex="-1"><span class="avatar">${initials(n)}</span>
+      <span class="who"><b>${esc(n)}</b><span>Paid and emailed</span></span><span class="hrs"></span><span class="amt"></span><span class="chip paid">Paid</span></button></div>`);
+  $("rows").innerHTML = rows.concat(paid).join("") || `<div class="skeleton">Nothing to pay.</div>`;
+  $("prepare").disabled = !ready.length;
+  $("prepare").textContent = ready.length ? `Prepare ${ready.length} payment${ready.length > 1 ? "s" : ""}` : "Prepare payments";
+  $("prepare").dataset.emps = JSON.stringify(ready.map((l) => l.employee));
+  $("foot-hint").textContent = !d.lines.length ? "All done." : ready.length
+    ? `${ready.map((l) => l.employee.split(" ")[0]).join(" and ")} ${ready.length > 1 ? "are" : "is"} ready.` : "Open a row to see what needs a decision.";
+}
+
+async function start(fresh) {
+  ctx = fresh ? {} : load(); store(ctx); openRow = null;
+  $("log").querySelectorAll(".msg:not(:first-child)").forEach((m) => m.remove());
+  for (const h of ctx.history || []) say(h.role === "user" ? "user" : "bot", h.role === "user" ? esc(h.content) : md(h.content));
+  state = await api("/api/state"); render();
+  if (state.pending.length) { const a = await api("/api/prepare", { employees: state.pending[0].employees }); if (a.approval_id) showApproval(a); }
+}
+
+document.addEventListener("click", async (ev) => {
+  const act = ev.target.closest("button[data-id]");
+  if (act) {
+    act.disabled = true;
+    try { state = await api("/api/decide", { ids: [act.dataset.id], decision: act.dataset.d }); render(); }
+    catch (e) { toast(e.message); act.disabled = false; }
+    return;
+  }
+  const f = ev.target.closest("button[data-file]");
+  if (f) {
+    const res = await fetch("/api/file", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ctx, kind: f.dataset.file, name: f.dataset.name }) });
+    if (res.ok) window.open(URL.createObjectURL(await res.blob()), "_blank", "noopener"); else toast("That file isn't available.");
+    return;
+  }
+  const row = ev.target.closest(".row:not(.paid) > button");
+  if (row) { const emp = row.parentElement.dataset.emp; openRow = openRow === emp ? null : emp; render(); }
+});
+
+$("prepare").onclick = async () => {
+  $("prepare").disabled = true;
+  try { const a = await api("/api/prepare", { employees: JSON.parse($("prepare").dataset.emps) }); if (a.error) throw new Error(a.error); showApproval(a); }
+  catch (e) { toast(e.message); render(); }
+};
+
+function showApproval(a) {
+  const dlg = $("approve-dlg");
+  dlg.innerHTML = `<div class="dlg-body"><h3 id="dlg-title">Approve ${a.payments.length} payment${a.payments.length > 1 ? "s" : ""}</h3>
+    <p class="sub">This writes the pay run to the sheets, marks each task as paid and emails each employee their statement.</p>
+    ${a.payments.map((p) => `<div class="pay"><div><b>${esc(p.employee)}</b><br><span>${p.tasks} tasks · ${p.hours} h × ${p.usd_per_hour} USD</span></div><b>${pkr(p.net_pkr)}</b></div>`).join("")}
+    ${a.emails.map((m) => `<details class="mail"><summary>Email to ${esc(m.to)}</summary><pre>${esc(m.body)}</pre>${m.attachment ? `<button class="link" data-file="invoice" data-name="${esc(m.attachment)}">Open statement PDF</button>` : ""}</details>`).join("")}
+    </div><div class="dlg-foot"><button class="btn ghost" id="dlg-cancel">Cancel</button><button class="btn go" id="dlg-ok">Approve and pay ${pkr(a.total_pkr)}</button></div>`;
+  dlg.showModal();
+  $("dlg-cancel").onclick = async () => { dlg.close(); state = await api("/api/reject", { approval_id: a.approval_id }); render(); };
+  $("dlg-ok").onclick = async () => {
+    $("dlg-ok").disabled = true;
+    try {
+      const r = await api("/api/approve", { approval_id: a.approval_id });
+      dlg.close(); state = r; render();
+      toast(`Paid ${r.result.committed.length} ${r.result.committed.length > 1 ? "people" : "person"} and sent ${r.result.emails_sent_to.length} email${r.result.emails_sent_to.length > 1 ? "s" : ""}.`);
+    } catch (e) { $("dlg-ok").disabled = false; toast(e.message); }
+  };
+}
+
+function md(t) {
+  const lines = esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "$1").split("\n");
+  let html = "", list = false;
+  for (const l of lines) {
+    const m = l.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)/);
+    if (m) { if (!list) { html += "<ul>"; list = true; } html += `<li>${m[1]}</li>`; continue; }
+    if (list) { html += "</ul>"; list = false; }
+    if (l.trim() && !/^\s*\|?[-:| ]+\|?\s*$/.test(l)) html += `<p>${l.replace(/^#+\s*/, "")}</p>`;
+  }
+  return html + (list ? "</ul>" : "");
+}
+function say(who, html) { const d = document.createElement("div"); d.className = `msg ${who}`; d.innerHTML = html; $("log").appendChild(d); $("log").scrollTop = 1e9; }
+function openChat() { $("drawer").classList.add("open"); setTimeout(() => $("q").focus(), 200); }
+function closeChat() { $("drawer").classList.remove("open"); $("open-chat").focus(); }
+$("open-chat").onclick = openChat; $("close-chat").onclick = closeChat;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("drawer").classList.contains("open")) closeChat(); });
+
+async function ask(q) {
+  say("user", esc(q));
+  const st = $("chat-status"); st.className = "status"; st.textContent = "Checking the sheets…";
+  try {
+    const r = await api("/api/chat", { message: q });
+    say("bot", md(r.answer) + (r.steps.length ? `<div class="used">Checked: ${[...new Set(r.steps.map((s) => s.tool.replace(/_/g, " ")))].join(", ")}</div>` : ""));
+    st.textContent = "";
+    state = await api("/api/state"); render();
+    if (r.approval) showApproval(r.approval);
+  } catch (e) { st.className = "status err"; st.textContent = e.message; }
+}
+$("ask").onsubmit = (e) => { e.preventDefault(); const q = $("q").value.trim(); if (q.length > 1) { $("q").value = ""; ask(q); } };
+$("suggest").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) ask(b.textContent); });
+$("reset").onclick = () => start(true);
+
+start(false).catch((e) => { $("rows").innerHTML = `<div class="skeleton">Couldn't load the demo: ${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>
